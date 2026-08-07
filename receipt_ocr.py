@@ -6,7 +6,6 @@ import base64
 import io
 import re
 from pathlib import Path
-from typing import Optional
 
 import ollama
 from PIL import Image
@@ -54,7 +53,7 @@ def query_model(model_id: str, image_b64: str, keep_alive: str = "10m") -> str:
     return response.message.content.strip()
 
 
-def parse_price(raw_text: str) -> Optional[int]:
+def parse_price(raw_text: str) -> int | None:
     """Parse an exact decimal-only model response as integer euro-cents.
 
     The prompt requires a single amount, so responses containing labels,

@@ -52,15 +52,19 @@ def test_list_local_models_returns_exact_tags():
 
 
 def test_unreachable_ollama_becomes_clear_runtime_error():
-    with patch.object(scanner.ollama, "list", side_effect=ConnectionError("offline")):
-        with pytest.raises(RuntimeError, match="Cannot reach Ollama"):
-            scanner.list_local_models()
+    with (
+        patch.object(scanner.ollama, "list", side_effect=ConnectionError("offline")),
+        pytest.raises(RuntimeError, match="Cannot reach Ollama"),
+    ):
+        scanner.list_local_models()
 
 
 def test_missing_model_exits_with_pull_command(capsys):
-    with patch.object(scanner.ollama, "list", model_list("other:latest")):
-        with pytest.raises(SystemExit):
-            scanner.ensure_model_available(scanner.DEFAULT_MODEL)
+    with (
+        patch.object(scanner.ollama, "list", model_list("other:latest")),
+        pytest.raises(SystemExit),
+    ):
+        scanner.ensure_model_available(scanner.DEFAULT_MODEL)
     assert f"ollama pull {scanner.DEFAULT_MODEL}" in capsys.readouterr().err
 
 
@@ -72,9 +76,11 @@ def test_warm_model_uses_requested_keep_alive():
 
 
 def test_warm_failure_has_model_context():
-    with patch.object(scanner.ollama, "generate", side_effect=RuntimeError("boom")):
-        with pytest.raises(RuntimeError, match="Could not warm.*model"):
-            scanner.warm_model("model", "10m")
+    with (
+        patch.object(scanner.ollama, "generate", side_effect=RuntimeError("boom")),
+        pytest.raises(RuntimeError, match="Could not warm.*model"),
+    ):
+        scanner.warm_model("model", "10m")
 
 
 def test_query_model_uses_deterministic_warm_options():

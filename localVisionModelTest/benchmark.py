@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 import time
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import ollama
@@ -100,7 +100,7 @@ MODELS = [
 
 
 def now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def atomic_json(path: Path, data: dict) -> None:
@@ -153,7 +153,7 @@ def service_configuration() -> str:
             text=True,
             stderr=subprocess.STDOUT,
         ).strip()
-    except Exception:
+    except Exception:  # noqa: BLE001 - optional probe, absence is not an error
         return ""
 
 
@@ -189,7 +189,7 @@ def environment() -> dict:
             return subprocess.check_output(
                 args, text=True, stderr=subprocess.STDOUT
             ).strip()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - optional probe, absence is not an error
             return f"unavailable: {exc}"
 
     journal = service_configuration()
@@ -558,7 +558,7 @@ def main(argv=None) -> int:
                                 trial[target] = (
                                     value / 1e9 if value is not None else None
                                 )
-                        except Exception as exc:
+                        except Exception as exc:  # noqa: BLE001 - one bad trial must not end the sweep
                             trial["error"] = f"{type(exc).__name__}: {exc}"[:500]
                         trial["wall_seconds"] = round(time.monotonic() - start, 4)
                         result["trials"].append(trial)
@@ -570,7 +570,7 @@ def main(argv=None) -> int:
                 result["status"] = "complete"
                 ollama.generate(model=spec.model, prompt="", keep_alive=0)
                 atomic_json(RESULT_JSON, data)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - one bad model must not end the sweep
                 result["status"] = "failed"
                 result["error"] = f"{type(exc).__name__}: {exc}"
                 atomic_json(RESULT_JSON, data)

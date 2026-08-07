@@ -15,9 +15,8 @@ import json
 import os
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional
 
 import ollama
 
@@ -42,7 +41,7 @@ SUPPORTED_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png", ".gif", ".webp"})
 
 def utc_now() -> str:
     """Return an ISO-8601 UTC timestamp."""
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def list_local_models() -> list[str]:
@@ -300,7 +299,7 @@ def process_file(path: Path, digest: str, model_id: str, keep_alive: str) -> dic
             "response": response,
             "processed_at": utc_now(),
         }
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - one bad receipt stays retryable
         error = f"{type(exc).__name__}: {exc}"
         print(f"ERROR ({error})")
         return {"file": path.name, "sha256": digest, "error": error}
@@ -374,7 +373,7 @@ def summary(state: dict, current_results: list[dict], report_path: Path) -> dict
     }
 
 
-def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse the hot-folder command-line interface."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default=DEFAULT_MODEL)
@@ -384,7 +383,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     """Run the scanner and fail when any current receipt could not be read."""
     args = parse_args(argv)
     result = run(args.model, args.hot_folder, args.report, args.keep_alive)

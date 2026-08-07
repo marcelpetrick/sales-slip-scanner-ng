@@ -56,9 +56,9 @@ def test_missing_model_never_downloads_without_permission():
     with (
         patch.object(bm, "installed", return_value={}),
         patch.object(bm.ollama, "pull") as pull,
+        pytest.raises(RuntimeError, match="allow-downloads"),
     ):
-        with pytest.raises(RuntimeError, match="allow-downloads"):
-            bm.pull(bm.MODELS[0], False, 10)
+        bm.pull(bm.MODELS[0], False, 10)
     pull.assert_not_called()
 
 
@@ -66,9 +66,9 @@ def test_capacity_check_uses_size_plus_reserve():
     with (
         patch.object(bm, "installed", return_value={}),
         patch.object(bm, "free_gb", return_value=11),
+        pytest.raises(RuntimeError, match="required"),
     ):
-        with pytest.raises(RuntimeError, match="required"):
-            bm.pull(bm.MODELS[0], True, 10)
+        bm.pull(bm.MODELS[0], True, 10)
 
 
 def test_cli_requires_explicit_selection():
