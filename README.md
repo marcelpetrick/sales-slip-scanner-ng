@@ -6,9 +6,9 @@ The application runs entirely against a local Ollama server. It sends no receipt
 
 **Author: Marcel Petrick <mail@marcelpetrick.it>**
 
-**Note: projected is generated with AI.**
-
 **License: GPLv3 or later. See `LICENSE`.**
+
+**Note: project is generated with AI.**
 
 ## tl;dr Images!
 ### Workflow
