@@ -57,20 +57,25 @@ extract_ruff_details() {
     printf '%s\n' "${found_line:-see Ruff output}"
 }
 
-extract_test_details() {
-    local log_path="$1"
-    local result_line
-    local coverage
+check_coverage() {
+    "${PYTHON}" - "${COVERAGE_FILE}.json" <<'PYTHON'
+import json
+import sys
+from pathlib import Path
 
-    result_line="$(grep -E '[0-9]+ (passed|failed)' "${log_path}" | tail -n 1 || true)"
-    coverage="$(awk '$1 == "TOTAL" { print $NF }' "${log_path}" | tail -n 1)"
-    if [[ -n "${result_line}" && -n "${coverage}" ]]; then
-        printf '%s; %s coverage\n' "${result_line}" "${coverage}"
-    elif [[ -n "${result_line}" ]]; then
-        printf '%s\n' "${result_line}"
-    else
-        printf '%s\n' "see pytest output"
-    fi
+totals = json.loads(Path(sys.argv[1]).read_text())["totals"]
+metrics = (
+    ("line", totals["covered_lines"], totals["num_statements"]),
+    ("branch", totals["covered_branches"], totals["num_branches"]),
+)
+passed = True
+for label, covered, total in metrics:
+    percentage = covered / total if total else 0
+    print(f"{label.capitalize()} coverage: {covered}/{total} ({percentage:.2%})")
+    passed &= total > 0 and covered * 100 >= total * 99
+if not passed:
+    sys.exit("Line and branch coverage must each reach 99%.")
+PYTHON
 }
 
 run_ollama_smoke_test() {
@@ -132,7 +137,6 @@ prepare_virtual_environment() {
 
 main() {
     local ruff_details=""
-    local test_details=""
     local exit_code=1
 
     PIPELINE_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/sales-slip-scanner-pipeline.XXXXXXXX")" || return 1
@@ -174,7 +178,8 @@ main() {
     if [[ "${INSTALL_OK}" -eq 1 ]]; then
         log "Running Ruff across all repository Python code."
         if run_with_log "${PIPELINE_LOG_DIR}/ruff.log" \
-            "${PYTHON}" -m ruff check --no-cache "${ROOT_DIR}"; then
+            "${PYTHON}" -m ruff check --no-cache "${ROOT_DIR}" && \
+            "${PYTHON}" -m ruff format --check --no-cache "${ROOT_DIR}"; then
             LINT_OK=1
             ruff_details="$(extract_ruff_details "${PIPELINE_LOG_DIR}/ruff.log")"
             mark_result "Ruff" "PASS" "${ruff_details}"
@@ -187,18 +192,22 @@ main() {
         if run_with_log "${PIPELINE_LOG_DIR}/pytest.log" \
             "${PYTHON}" -m pytest "${ROOT_DIR}/tests" \
             -p no:cacheprovider \
+            --basetemp "${PIPELINE_LOG_DIR}/pytest" \
             --tb=short \
             -q \
+            --cov-branch \
             --cov=salesSlipScanner \
             --cov=receipt_ocr \
+            --cov=localVisionModelTest.benchmark \
             --cov-report=term-missing \
-            --cov-fail-under=80; then
+            --cov-report="json:${COVERAGE_FILE}.json" \
+            --cov-fail-under=80 && \
+            { [[ -z "${COVERAGE_REPORT:-}" ]] || cp "${COVERAGE_FILE}.json" "${COVERAGE_REPORT}"; } && \
+            check_coverage; then
             TESTS_OK=1
-            test_details="$(extract_test_details "${PIPELINE_LOG_DIR}/pytest.log")"
-            mark_result "Tests+Coverage" "PASS" "${test_details}"
+            mark_result "Tests+Coverage" "PASS" "line and branch coverage each at least 99%"
         else
-            test_details="$(extract_test_details "${PIPELINE_LOG_DIR}/pytest.log")"
-            mark_result "Tests+Coverage" "FAIL" "${test_details}"
+            mark_result "Tests+Coverage" "FAIL" "see pytest and coverage output"
         fi
     else
         mark_result "Ruff" "SKIP" "Dependencies are unavailable"

@@ -1,4 +1,5 @@
 """Ensure the repo root is on sys.path so tests can import salesSlipScanner."""
+
 import sys
 from pathlib import Path
 

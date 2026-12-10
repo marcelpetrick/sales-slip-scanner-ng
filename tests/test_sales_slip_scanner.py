@@ -317,3 +317,47 @@ def test_main_returns_nonzero_for_current_failure():
 def test_main_returns_zero_for_success():
     with patch.object(scanner, "run", return_value={"failed": 0}):
         assert scanner.main([]) == 0
+
+
+def test_tagless_model_matches_exact_name():
+    assert receipt_ocr.model_id_is_available("bare", ["bare"])
+    assert not receipt_ocr.model_id_is_available("bare", ["bare:other"])
+
+
+def test_missing_model_lists_installed_alternatives(capsys):
+    with (
+        patch.object(scanner.ollama, "list", model_list("other:latest")),
+        pytest.raises(SystemExit) as exc,
+    ):
+        scanner.ensure_model_available("missing:latest")
+    assert exc.value.code == 1
+    assert "Available: other:latest" in capsys.readouterr().err
+
+
+def test_atomic_write_keeps_previous_report_when_replace_fails(tmp_path):
+    report = tmp_path / "report.md"
+    report.write_text("previous", encoding="utf-8")
+    with (
+        patch.object(scanner.os, "replace", side_effect=OSError("read-only")),
+        pytest.raises(OSError, match="read-only"),
+    ):
+        scanner.atomic_write(report, "replacement")
+    assert report.read_text(encoding="utf-8") == "previous"
+    assert list(tmp_path.iterdir()) == [report]
+
+
+def test_python_entry_point_exposes_help(monkeypatch, capsys):
+    import runpy
+    import sys
+
+    monkeypatch.setattr(sys, "argv", [scanner.__file__, "--help"])
+    with pytest.raises(SystemExit) as exc:
+        runpy.run_path(scanner.__file__, run_name="__main__")
+    assert exc.value.code == 0
+    assert "--hot-folder" in capsys.readouterr().out
+
+
+def test_installed_model_passes_validation(capsys):
+    with patch.object(scanner.ollama, "list", model_list(scanner.DEFAULT_MODEL)):
+        scanner.ensure_model_available(scanner.DEFAULT_MODEL)
+    assert capsys.readouterr().err == ""
