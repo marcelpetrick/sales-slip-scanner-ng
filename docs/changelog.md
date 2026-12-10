@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5
+
+- Clarified the two report formats and where the HTML comparison is written when the Markdown report path is customized.
+- Revalidated the pinned dependencies, distribution builds, test coverage, and live Ollama smoke test.
+
 ## 0.1.4
 
 First public GitHub release of the local Ollama receipt scanner. It processes supported images in a hot folder and maintains a cumulative Markdown report and HTML comparison. The release includes a Python wheel and source distribution.

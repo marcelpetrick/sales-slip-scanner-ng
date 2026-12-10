@@ -7,7 +7,7 @@
 [![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB)](.python-version)
 [![GPLv3 or later](https://img.shields.io/badge/license-GPLv3%2B-blue)](LICENSE)
 
-> Drop receipts into a hot folder and get one cumulative Markdown report.
+> Drop receipts into a hot folder to get a cumulative Markdown report and an HTML comparison with receipt thumbnails.
 
 The application runs entirely against a local Ollama server. It sends no receipt data to a cloud service, requires no API key, and uses `qwen3.5:4b`, the winner of the repository's Ollama 0.31.2 benchmark.
 
@@ -40,7 +40,7 @@ The application runs entirely against a local Ollama server. It sends no receipt
 - Original images are never renamed, moved, modified, or deleted.
 - Content-based SHA-256 deduplication, independent of filenames.
 - Failed receipts remain retryable on the next run.
-- Atomic state and Markdown report updates after each receipt.
+- Atomic updates to state, the Markdown report, and the HTML comparison after each receipt.
 - Per-receipt amounts and a cumulative grand total.
 - Exact dependency pins, offline tests, linting, and coverage enforcement.
 
@@ -138,6 +138,8 @@ RECEIPT_KEEP_ALIVE=30m \
 ./scanHotFolder.sh
 ```
 
+The report path controls the Markdown output. The HTML comparison stays in the hot folder as `compare.html`, alongside the receipt images it displays.
+
 `RECEIPT_MODEL` or `--model` can select another locally installed vision model. The default remains `qwen3.5:4b`; missing models are never downloaded implicitly.
 
 The Python entry point exposes the same options:
@@ -164,7 +166,7 @@ The run used Flash Attention disabled, f16 KV cache, and an NVIDIA RTX A2000 8 G
 ## Project layout
 
 ```text
-hot_folder/                   runtime receipts, state, and Markdown report
+hot_folder/                   runtime receipts, state, Markdown report, and HTML comparison
 scanHotFolder.sh              robust operator entry point
 salesSlipScanner.py           hot-folder orchestration and reporting
 receipt_ocr.py                local image preparation, prompt, and parsing
