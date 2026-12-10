@@ -7,7 +7,7 @@ name = "sales-slip-scanner-ng"
 version = "0.1.0"
 requires-python = "==3.14.*"
 dependencies = [
-    "Pillow==12.3.0",
+    "Pillow==13.0.0",
     "ollama==0.6.2",
     "reportlab==5.0.0",
 ]
