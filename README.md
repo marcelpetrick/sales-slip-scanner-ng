@@ -1,22 +1,29 @@
 # Sales Slip Scanner NG
 
+[![Quality](https://github.com/marcelpetrick/sales-slip-scanner-ng/actions/workflows/quality.yml/badge.svg?branch=master)](https://github.com/marcelpetrick/sales-slip-scanner-ng/actions/workflows/quality.yml)
+[![Line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarcelpetrick%2Fsales-slip-scanner-ng%2Fcoverage-badges%2Fline.json)](https://github.com/marcelpetrick/sales-slip-scanner-ng/actions/workflows/quality.yml?query=branch%3Amaster)
+[![Branch coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarcelpetrick%2Fsales-slip-scanner-ng%2Fcoverage-badges%2Fbranch.json)](https://github.com/marcelpetrick/sales-slip-scanner-ng/actions/workflows/quality.yml?query=branch%3Amaster)
+[![Latest release](https://img.shields.io/github/v/release/marcelpetrick/sales-slip-scanner-ng)](https://github.com/marcelpetrick/sales-slip-scanner-ng/releases/latest)
+[![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB)](.python-version)
+[![GPLv3 or later](https://img.shields.io/badge/license-GPLv3%2B-blue)](LICENSE)
+
 > Drop receipts into a hot folder and get one cumulative Markdown report.
 
 The application runs entirely against a local Ollama server. It sends no receipt data to a cloud service, requires no API key, and uses `qwen3.5:4b`, the winner of the repository's Ollama 0.31.2 benchmark.
 
 **Author: Marcel Petrick <mail@marcelpetrick.it>**
 
-**License: GPLv3 or later. See `LICENSE`.**
+**License: GPLv3 or later. See [LICENSE](LICENSE).**
 
 **Note: project is generated with AI.**
 
-## tl;dr Images!
+## Screenshots
 ### Workflow
-![Hot-folder pipeline schematic](media/project-impression-blueprint-schematic.gif)
+![Hot-folder pipeline schematic](docs/media/project-impression-blueprint-schematic.gif)
 ### One processing run
-![](media/execution.png)
+![Example scanner output](docs/media/execution.png)
 ### HTML for comparison
-![](media/compareHtml.png)
+![HTML comparison with receipt thumbnails and amounts](docs/media/compareHtml.png)
 
 ## Project history
 
@@ -41,15 +48,15 @@ The application runs entirely against a local Ollama server. It sends no receipt
 
 1. Copy JPEG, PNG, GIF, or WebP receipts into `hot_folder/`.
 2. Run `./scanHotFolder.sh`.
-3. Read `hot_folder/receipt-report.md`.
+3. Read `hot_folder/receipt-report.md` or open `hot_folder/compare.html` to see receipts alongside their detected amounts.
 
 The scanner processes new receipt content sequentially and leaves every source image unchanged. It records successful SHA-256 fingerprints in `hot_folder/.sales-slip-scanner.json`, so unchanged files are never counted twice even when copied under another name.
 
-Failed images remain eligible for the next run. State and Markdown output are replaced atomically after every attempted receipt, and the Ollama model is warmed once and retained for ten minutes by default.
+Failed images remain eligible for the next run. The state, Markdown report, and HTML comparison are each replaced atomically after every attempted receipt, and the Ollama model is warmed once and retained for ten minutes by default.
 
 ## Build and verify
 
-Requirements are Python 3.14.11 and a running local [Ollama](https://ollama.com) server.
+Use Python 3.14.11 and a running local [Ollama](https://ollama.com) server. Set `SYSTEM_PYTHON` to the interpreter path if `python3` points to a different version.
 
 ```bash
 git clone https://github.com/marcelpetrick/sales-slip-scanner-ng.git
@@ -58,9 +65,9 @@ ollama pull qwen3.5:4b
 ./localPipeline.sh
 ```
 
-`pyproject.toml` is the sole dependency and build definition. The pipeline creates or reuses `.venv`, installs the project with its pinned development dependencies, and runs every quality gate; no separate `requirements.txt` is needed. As its final local step, it processes the existing `test_images/slip2_1093.jpg` fixture through the real Ollama server and verifies the expected `10,93 €` result.
+`pyproject.toml` defines direct dependencies and the build. `constraints.txt` pins the resolved runtime and development packages. The pipeline creates or reuses `.venv` and installs those pins before running Ruff lint and formatting checks, pytest, and coverage. As its final local step, it processes the existing `test_images/slip2_1093.jpg` fixture through the real Ollama server and verifies the expected `10,93 €` result.
 
-GitHub Actions cannot access the local Ollama server or GPU, so that one live stage is reported as `SKIP` when `GITHUB_ACTIONS=true`; linting and offline tests still run normally. A successful local run ends with:
+GitHub Actions runs the offline pipeline on every push to `master` and on release tags. It checks the shell scripts, builds and smoke-tests the wheel, audits the resolved dependencies, and publishes a JSON coverage report. The live Ollama extraction runs locally. A passing local run reports:
 
 ```text
 ========== Local Pipeline Summary ==========
@@ -68,7 +75,7 @@ Python           : PASS 3.14.11
 Virtualenv       : PASS .venv is available
 Dependencies     : PASS pyproject.toml installed
 Ruff             : PASS 0 violations
-Tests+Coverage   : PASS 39 passed in 0.31s; 97% coverage
+Tests+Coverage   : PASS line and branch coverage each at least 99%
 Ollama smoke     : PASS slip2_1093.jpg -> 10,93 €
 ============================================
 ```
@@ -164,7 +171,9 @@ receipt_ocr.py                local image preparation, prompt, and parsing
 test_images/                  annotated smoke-test receipts
 localVisionModelTest/         benchmark harness and Ollama 0.31.2 results
 tests/                        offline scanner and benchmark tests
-localPipeline.sh              dependency, lint, test, and coverage gate
+localPipeline.sh              local quality checks and Ollama smoke test
+constraints.txt               pinned runtime and development environment
+docs/                         project documentation and screenshots
 ```
 
 ## Development
@@ -173,4 +182,6 @@ localPipeline.sh              dependency, lint, test, and coverage gate
 ./localPipeline.sh
 ```
 
-The pipeline verifies Python 3.14.11, exact dependency pins, repository-wide Ruff checks, pytest, coverage, and one real local Ollama extraction. It always finishes with the stage-by-stage summary shown above.
+The coverage gate measures executable lines and branches across `salesSlipScanner.py`, `receipt_ocr.py`, and the benchmark harness in `localVisionModelTest/benchmark.py`. Each metric must reach 99%. Set `COVERAGE_REPORT` to a file path to keep the machine-readable report.
+
+When refreshing dependencies, regenerate the constraints with `uv pip compile --universal --extra dev pyproject.toml -o constraints.txt` and rerun the pipeline. See the [changelog](docs/changelog.md) for release changes.
