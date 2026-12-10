@@ -49,7 +49,7 @@ Failed images remain eligible for the next run. State and Markdown output are re
 
 ## Build and verify
 
-Requirements are Python 3.14.6 and a running local [Ollama](https://ollama.com) server.
+Requirements are Python 3.14.11 and a running local [Ollama](https://ollama.com) server.
 
 ```bash
 git clone https://github.com/marcelpetrick/sales-slip-scanner-ng.git
@@ -64,7 +64,7 @@ GitHub Actions cannot access the local Ollama server or GPU, so that one live st
 
 ```text
 ========== Local Pipeline Summary ==========
-Python           : PASS 3.14.6
+Python           : PASS 3.14.11
 Virtualenv       : PASS .venv is available
 Dependencies     : PASS pyproject.toml installed
 Ruff             : PASS 0 violations
@@ -173,4 +173,4 @@ localPipeline.sh              dependency, lint, test, and coverage gate
 ./localPipeline.sh
 ```
 
-The pipeline verifies Python 3.14.6, exact dependency pins, repository-wide Ruff checks, pytest, coverage, and one real local Ollama extraction. It always finishes with the stage-by-stage summary shown above.
+The pipeline verifies Python 3.14.11, exact dependency pins, repository-wide Ruff checks, pytest, coverage, and one real local Ollama extraction. It always finishes with the stage-by-stage summary shown above.

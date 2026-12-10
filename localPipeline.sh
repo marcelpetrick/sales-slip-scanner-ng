@@ -8,10 +8,11 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENV_DIR="${ROOT_DIR}/.venv"
 PYTHON="${VENV_DIR}/bin/python"
 SYSTEM_PYTHON="${SYSTEM_PYTHON:-python3}"
-REQUIRED_PYTHON="3.14.6"
-PIPELINE_LOG_DIR="${TMPDIR:-/tmp}/sales-slip-scanner-pipeline-$$"
+REQUIRED_PYTHON="$(cat "${ROOT_DIR}/.python-version")"
+PIPELINE_LOG_DIR=""
 export PYTHONDONTWRITEBYTECODE=1
-export COVERAGE_FILE="${PIPELINE_LOG_DIR}/.coverage"
+export PYTHONUNBUFFERED=1
+export PIP_DISABLE_PIP_VERSION_CHECK=1
 
 declare -a SUMMARY_LINES=()
 
@@ -112,8 +113,7 @@ print_summary() {
 
 # shellcheck disable=SC2329  # Invoked by the EXIT trap in main.
 cleanup() {
-    rm -rf "${PIPELINE_LOG_DIR}" "${ROOT_DIR}/build"
-    rm -rf "${ROOT_DIR}"/*.egg-info
+    rm -rf -- "${PIPELINE_LOG_DIR}"
 }
 
 prepare_virtual_environment() {
@@ -135,8 +135,9 @@ main() {
     local test_details=""
     local exit_code=1
 
-    mkdir -p "${PIPELINE_LOG_DIR}"
+    PIPELINE_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/sales-slip-scanner-pipeline.XXXXXXXX")" || return 1
     trap cleanup EXIT
+    export COVERAGE_FILE="${PIPELINE_LOG_DIR}/.coverage"
 
     if [[ "$("${SYSTEM_PYTHON}" -c 'import platform; print(platform.python_version())' 2>/dev/null)" == \
           "${REQUIRED_PYTHON}" ]]; then
@@ -155,8 +156,12 @@ main() {
 
     if [[ "${VENV_OK}" -eq 1 ]]; then
         log "Installing project and development dependencies from pyproject.toml."
-        if run_with_log "${PIPELINE_LOG_DIR}/dependencies.log" \
-            "${PYTHON}" -m pip install --quiet "${ROOT_DIR}[dev]"; then
+        # Build from a staging directory so generated copies stay outside the lint scope.
+        local package_source="${PIPELINE_LOG_DIR}/package"
+        if mkdir "${package_source}" && \
+            cp "${ROOT_DIR}"/{pyproject.toml,LICENSE,README.md,receipt_ocr.py,salesSlipScanner.py} "${package_source}/" && \
+            run_with_log "${PIPELINE_LOG_DIR}/dependencies.log" \
+                "${PYTHON}" -m pip install --quiet "${package_source}[dev]"; then
             INSTALL_OK=1
             mark_result "Dependencies" "PASS" "pyproject.toml installed"
         else

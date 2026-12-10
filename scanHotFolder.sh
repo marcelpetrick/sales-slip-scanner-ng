@@ -46,8 +46,9 @@ REPORT="${REPORT:-${HOT_FOLDER}/receipt-report.md}"
 command -v ollama >/dev/null 2>&1 || die "Ollama is not installed or not on PATH."
 [[ -x "${PYTHON}" ]] || die "Missing .venv. Run ./localPipeline.sh first."
 
+required_python="$(cat "${ROOT_DIR}/.python-version")"
 python_version="$("${PYTHON}" -c 'import platform; print(platform.python_version())')"
-[[ "${python_version}" == "3.14.6" ]] || die "Python 3.14.6 is required; .venv has ${python_version}."
+[[ "${python_version}" == "${required_python}" ]] || die "Python ${required_python} is required; .venv has ${python_version}."
 
 ollama list >/dev/null 2>&1 || die "The Ollama server is not reachable. Start it with: ollama serve"
 ollama show "${MODEL}" >/dev/null 2>&1 || die "Model '${MODEL}' is missing. Install it with: ollama pull ${MODEL}"
