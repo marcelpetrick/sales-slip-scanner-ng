@@ -36,7 +36,7 @@ jobs:
           python -m pip install --quiet build==1.6.1
           python -m build --outdir "$DISTRIBUTIONS"
           python -m venv "$RUNNER_TEMP/package-smoke"
-          "$RUNNER_TEMP/package-smoke/bin/pip" install --quiet "$DISTRIBUTIONS"/*.whl
+          "$RUNNER_TEMP/package-smoke/bin/pip" install --quiet --constraint constraints.txt "$DISTRIBUTIONS"/*.whl
           (
             cd "$RUNNER_TEMP"
             "$RUNNER_TEMP/package-smoke/bin/python" -m salesSlipScanner --help

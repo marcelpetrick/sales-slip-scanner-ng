@@ -165,7 +165,7 @@ main() {
         if mkdir "${package_source}" && \
             cp "${ROOT_DIR}"/{pyproject.toml,LICENSE,README.md,receipt_ocr.py,salesSlipScanner.py} "${package_source}/" && \
             run_with_log "${PIPELINE_LOG_DIR}/dependencies.log" \
-                "${PYTHON}" -m pip install --quiet "${package_source}[dev]"; then
+                "${PYTHON}" -m pip install --quiet --constraint "${ROOT_DIR}/constraints.txt" "${package_source}[dev]"; then
             INSTALL_OK=1
             mark_result "Dependencies" "PASS" "pyproject.toml installed"
         else
