@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- Updated the transitive `idna` dependency from 3.21 to 3.22 in the pinned constraints.
+- Revalidated all other runtime, build, development, and GitHub Actions pins as current, plus distribution builds, the dependency audit, 100% line and branch coverage, and the live Ollama smoke test.
+
 ## 0.1.5
 
 - Clarified the two report formats and where the HTML comparison is written when the Markdown report path is customized.
