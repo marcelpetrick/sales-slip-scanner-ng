@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+
+- `localPipeline.sh` now falls back to a uv-installed interpreter matching `.python-version` when `python3` is a different patch release. `SYSTEM_PYTHON` still takes precedence.
+- Documented the fallback in the README build instructions.
+
 ## 0.1.6
 
 - Updated the transitive `idna` dependency from 3.21 to 3.22 in the pinned constraints.

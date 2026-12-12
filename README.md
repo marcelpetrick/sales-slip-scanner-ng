@@ -56,7 +56,7 @@ Failed images remain eligible for the next run. The state, Markdown report, and 
 
 ## Build and verify
 
-Use Python 3.14.11 and a running local [Ollama](https://ollama.com) server. Set `SYSTEM_PYTHON` to the interpreter path if `python3` points to a different version.
+Use Python 3.14.11 and a running local [Ollama](https://ollama.com) server. If `python3` is a different version, the pipeline uses a matching interpreter that [uv](https://docs.astral.sh/uv/) has installed (for example via `uv python install 3.14.11`). Set `SYSTEM_PYTHON` to an interpreter path to choose one explicitly.
 
 ```bash
 git clone https://github.com/marcelpetrick/sales-slip-scanner-ng.git

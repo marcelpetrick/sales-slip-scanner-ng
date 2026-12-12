@@ -7,8 +7,8 @@ set -o pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENV_DIR="${ROOT_DIR}/.venv"
 PYTHON="${VENV_DIR}/bin/python"
-SYSTEM_PYTHON="${SYSTEM_PYTHON:-python3}"
 REQUIRED_PYTHON="$(cat "${ROOT_DIR}/.python-version")"
+SYSTEM_PYTHON="${SYSTEM_PYTHON:-}"
 PIPELINE_LOG_DIR=""
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONUNBUFFERED=1
@@ -107,6 +107,25 @@ run_ollama_smoke_test() {
     fi
 }
 
+python_version() {
+    "$1" -c 'import platform; print(platform.python_version())' 2>/dev/null
+}
+
+# Use SYSTEM_PYTHON when given; otherwise prefer python3 and fall back to an
+# installed interpreter that uv can locate for the pinned version.
+resolve_system_python() {
+    local candidate
+    [[ -n "${SYSTEM_PYTHON}" ]] && return 0
+    SYSTEM_PYTHON="python3"
+    [[ "$(python_version python3)" == "${REQUIRED_PYTHON}" ]] && return 0
+    command -v uv >/dev/null 2>&1 || return 0
+    candidate="$(uv python find --system --no-python-downloads "${REQUIRED_PYTHON}" 2>/dev/null)" || return 0
+    if [[ "$(python_version "${candidate}")" == "${REQUIRED_PYTHON}" ]]; then
+        log "Using uv-managed Python ${REQUIRED_PYTHON}: ${candidate}"
+        SYSTEM_PYTHON="${candidate}"
+    fi
+}
+
 print_summary() {
     printf '\n========== Local Pipeline Summary ==========\n'
     local line
@@ -143,8 +162,8 @@ main() {
     trap cleanup EXIT
     export COVERAGE_FILE="${PIPELINE_LOG_DIR}/.coverage"
 
-    if [[ "$("${SYSTEM_PYTHON}" -c 'import platform; print(platform.python_version())' 2>/dev/null)" == \
-          "${REQUIRED_PYTHON}" ]]; then
+    resolve_system_python
+    if [[ "$(python_version "${SYSTEM_PYTHON}")" == "${REQUIRED_PYTHON}" ]]; then
         PYTHON_OK=1
         mark_result "Python" "PASS" "${REQUIRED_PYTHON}"
     else
